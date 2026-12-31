@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabinet</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#000}
+body{font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",sans-serif;color:#f5f5f7;-webkit-font-smoothing:antialiased;user-select:none}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #4c9dff;outline-offset:2px}
+[hidden]{display:none!important}
+.full{position:fixed;inset:0}
+.glass{background:rgba(32,30,48,.62);backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);box-shadow:0 0 0 .5px rgba(255,255,255,.22) inset,0 18px 50px rgba(0,0,0,.4)}
+#power,#boot{background:#000;display:grid;place-content:center;justify-items:center;gap:26px;text-align:center;z-index:50}
+#power button.go{width:92px;height:92px;border-radius:50%;background:#1d1d1f;display:grid;place-items:center;transition:.25s}
+#power button.go:hover{background:#2c2c2e;transform:scale(1.05)}
+#power p{color:#a1a1a6}
+#power .alt{color:#6cb4ff;font-size:13px}
+#boot svg{width:88px}
+#bar{width:200px;height:5px;border-radius:9px;background:#3a3a3c;overflow:hidden;margin-top:34px}
+#bar i{display:block;height:100%;width:0;background:#fff;border-radius:9px}
+#boot.run #bar i{width:100%;transition:width 2.4s cubic-bezier(.5,.1,.3,1)}
+#boot.off{opacity:0;transition:opacity .5s;pointer-events:none}
+#os{background:radial-gradient(90% 70% at 85% 0,#ffb27a 0,transparent 60%),radial-gradient(80% 90% at 0 10%,#4656e8 0,transparent 62%),radial-gradient(90% 80% at 75% 100%,#c2347f 0,transparent 60%),radial-gradient(80% 60% at 20% 100%,#14195c 0,transparent 70%),#6b3fa8}
+#login{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9vh 0 8vh;cursor:pointer;z-index:40;transition:opacity .45s,transform .45s}
+#login.off{opacity:0;transform:scale(1.05);pointer-events:none}
+#login time{font-size:clamp(76px,15vw,136px);font-weight:700;line-height:1;letter-spacing:-.03em;color:rgba(255,255,255,.88)}
+#login .d{font-size:22px;font-weight:600;text-align:center;opacity:.9}
+#os.locked>:not(#login){visibility:hidden}
+.ava{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;margin:0 auto 10px}
+.ava svg{width:34px}
+#login .u{text-align:center;font-weight:600}
+#login .u small{display:block;font-weight:400;opacity:.8;margin-top:4px}
+#menu{position:fixed;top:0;left:0;right:0;height:30px;display:flex;align-items:center;gap:4px;padding:0 12px;font-size:13px;background:rgba(20,16,40,.28);backdrop-filter:blur(30px);z-index:20}
+#menu button{padding:3px 9px;border-radius:5px;display:flex;align-items:center}
+#menu button:hover{background:rgba(255,255,255,.2)}
+#menu svg{width:16px;height:16px}
+#menu b{padding:0 9px}
+#menu .sp{flex:1}
+#start{display:grid;grid-template-columns:repeat(2,min(270px,42vw));gap:22px;place-content:center;padding-bottom:60px}
+#start button{border-radius:28px;padding:30px 24px 26px;text-align:left;transition:transform .25s}
+#start button:hover{transform:translateY(-5px)}
+#start .ic{width:76px;height:76px;margin-bottom:24px}
+#start b{display:block;font-size:24px;letter-spacing:-.02em}
+#start small{font-size:14px;opacity:.8}
+.ic{display:grid;place-items:center;border-radius:23.5%;box-shadow:0 .5px 0 rgba(255,255,255,.5) inset,0 6px 16px rgba(0,0,0,.3);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.ic svg{width:56%}
+#dock{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:9px;padding:8px 10px 11px;border-radius:24px;z-index:15}
+#dock button{position:relative;width:54px;height:54px;transition:transform .13s;transform-origin:50% 100%}
+#dock .ic{width:100%;height:100%;font-size:28px}
+#dock button:hover::before{content:attr(aria-label);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:rgba(30,30,34,.92);padding:4px 10px;border-radius:7px;font-size:12px;white-space:nowrap}
+#dock .on::after{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-2px;width:4px;height:4px;border-radius:50%;background:#fff}
+#dock hr{width:1px;height:46px;border:0;background:rgba(255,255,255,.3);align-self:center}
+.win{position:fixed;display:flex;flex-direction:column;border-radius:13px;overflow:hidden;background:#1e1e20;box-shadow:0 0 0 .5px rgba(255,255,255,.28),0 26px 70px rgba(0,0,0,.55);z-index:5;animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.95)}}
+.win.max{left:0!important;top:30px!important;width:100%!important;height:calc(100% - 30px)!important;border-radius:0;z-index:16}
+.bar{height:40px;flex:none;display:flex;align-items:center;padding:0 8px 0 14px;background:#2c2c2e;touch-action:none;gap:8px}
+.bar .t{flex:1;text-align:center;font-weight:600;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lt{width:13px;height:13px;border-radius:50%;padding:0;position:relative}
+.lt::before{content:"";position:absolute;inset:-6px -4px}
+.bar .x{padding:4px 9px;border-radius:6px;font-size:12px;color:#c7c7cc}
+.bar .x:hover{background:#48484a}
+.win iframe{flex:1;width:100%;border:0;background:#fff}
+.lib{flex:1;display:flex;min-height:0}
+.side{width:178px;padding:14px 10px;background:#28282b;overflow:auto;flex:none}
+.side button{display:flex;justify-content:space-between;width:100%;padding:6px 10px;border-radius:7px;text-align:left}
+.side button.on{background:#0a6cff}
+.side span{opacity:.6}
+.main{flex:1;overflow:auto;padding:18px 20px 30px}
+.main input,.px input{width:100%;padding:9px 14px;border-radius:9px;background:#3a3a3c;user-select:text}
+.main input::placeholder,.px input::placeholder{color:#aeaeb2}
+.main h2{font-size:22px;letter-spacing:-.02em;margin:18px 0 2px}
+.main p{color:#aeaeb2;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 8px;margin-top:16px}
+.app{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 2px;border-radius:12px;font-size:12px;text-align:center;line-height:1.25}
+.app:hover{background:rgba(255,255,255,.09)}
+.app .ic{width:62px;height:62px;font-size:32px;position:relative}
+.app.web .ic::after{content:"↗";position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:#f5f5f7;color:#1d1d1f;font:700 12px/20px Inter,sans-serif}
+.px{padding:30px;max-width:520px;margin:auto;display:grid;gap:16px;user-select:text}
+.px h2{font-size:26px;letter-spacing:-.02em}
+.px p{color:#c7c7cc}
+.pill{background:#0a6cff;border-radius:9px;padding:9px 18px;font-weight:600}
+.pill.g{background:#48484a}
+.px div{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:640px){.side{width:100%;display:flex;gap:4px;padding:8px}.side button{white-space:nowrap;width:auto;gap:6px}.lib{flex-direction:column}#start button{padding:20px 16px}#start b{font-size:19px}#menu .h{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="power" class="full">
+  <button class="go" aria-label="Start"><svg width="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3v8M6.5 6.8a8 8 0 1 0 11 0"/></svg></button>
+  <p>Press to start</p>
+  <button class="alt">Start in this tab instead</button>
+</div>
+<div id="boot" class="full" hidden><span class="logo"></span><div id="bar"><i></i></div></div>
+<div id="os" class="full locked" hidden>
+  <div id="menu"><button class="logo" data-a="home" aria-label="Home"></button><b>Cabinet</b><button class="h" data-a="games">Games</button><button class="h" data-a="proxy">InvisiProxy</button><button class="h" data-a="full">Full Screen</button><span class="sp"></span><button data-a="games" aria-label="Search games"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><span id="clock"></span></div>
+  <div id="start" class="full">
+    <button class="glass" data-a="games"><span class="ic gi"></span><b>Games</b><small id="count"></small></button>
+    <button class="glass" data-a="proxy"><span class="ic pi"></span><b>InvisiProxy</b><small>Browse the web</small></button>
+  </div>
+  <div id="dock" class="glass"></div>
+  <div id="login" class="full"><div><div class="d"></div><time></time></div><div class="u"><div class="ava logo"></div>Player<small>Click or press any key</small></div></div>
+</div>
+<script>
+// Address of your own InvisiProxy server, e.g. "https://my-proxy.example.com". Leave "" to set it inside the site.
+const PROXY_URL = "";
+const PROXY_REPO = "https://github.com/InvisiProxy/InvisiProxyLTS";
+
+const SRC = document.documentElement.outerHTML;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+// Playable here: code => repo@pinned commit. Each game keeps its own author and license.
+const R = {
+ g:"gabrielecirulli/2048@478b6ec346", h:"Hextris/hextris@3f4847dc8f", x:"BKcore/HexGL@6addc95a2f",
+ jr:"jakesgordon/javascript-racer@3e8a060b59", jt:"jakesgordon/javascript-tetris@e5c0c42f7d", jb:"jakesgordon/javascript-breakout@eed59e2aff", jp:"jakesgordon/javascript-pong@ca3240536e",
+ cb:"ellisonleao/clumsy-bird@fae3d487d5", tr:"wayou/t-rex-runner@5455bfa408", dr:"doublespeakgames/adarkroom@1fada4620b",
+ nb:"ncase/wbwwb@ddf8e0d55d", nt:"ncase/trust@6ec45d73be", na:"ncase/anxiety@ba2421f7bc",
+ sh:"KilledByAPixel/SpaceHuggers@c31a5aaa11", hj:"KilledByAPixel/HueJumper2k@0dc693f928", as:"wwwtyro/Astray@d3c4f61f2c",
+ rr:"jackrugile/radius-raid-js13k@361ab51665", es:"magwo/elevatorsaga@e0c55bf8cf", sv:"scottschiller/SURVIVOR@ba74abbda5",
+ tg:"iamkun/tower_game@c6fa84afe1", td:"oldj/html5-tower-defense@e3e009c767", l:"KilledByAPixel/LittleJS@cf5df551d0", t:"he-is-talha/html-css-javascript-games@aafbeac211"
+};
+const OPEN = `HexGL|🚀|Racing|x
+Outrun Racer|🏎️|Racing|jr|v4.final.html
+Hue Jumper|🛣️|Racing|hj
+Turbo Track 3D|🏁|Racing|l|*render3dRacingGame
+Hill Glide|⛰️|Racing|l|*hillGlideGame
+Space Huggers|👾|Action|sh
+Radius Raid|💥|Action|rr
+Survivor|🛸|Action|sv
+Platform Hero|🏃|Action|l|examples/platformer/index.html
+Grapple Swing|🪝|Action|l|*grappleGame
+Dodge 3D|🧊|Action|l|*render3dDodgeGame
+Raycaster|🧱|Action|l|*raycastingGame
+Space Drift|🌌|Action|l|*spaceGame
+Asteroids|☄️|Action|t|43-Asteroids-Game
+Alien Waves|👽|Action|t|42-Space-Invaders-Game
+Archery|🏹|Action|t|14-Archery-Game
+Dino Run|🦖|Arcade|tr
+Clumsy Bird|🐤|Arcade|cb
+Crossy Road|🐔|Arcade|t|07-Crossy-Road-Game
+Frogger|🐸|Arcade|t|46-Frogger-Game
+Doodle Jump|🦘|Arcade|t|04-Doodle-Jump-Game
+Tower Builder|🏗️|Arcade|tg
+Tower Blocks|🏢|Arcade|t|13-Tower-Blocks
+Snake|🐍|Arcade|t|24-Snake-Game
+Falling Blocks|🟦|Arcade|jt
+Breakout|🧱|Arcade|jb
+Neon Breakout|🔶|Arcade|l|examples/breakout/index.html
+Pong|🏓|Arcade|jp
+Bubble Shooter|🫧|Arcade|t|40-Bubble-Shooter-Game
+Moon Lander|🌕|Arcade|l|*landerGame
+Flappy Lite|🪽|Arcade|l|*flappyGame
+Whack-a-Mole|🔨|Arcade|t|35-Whack-A-Mole-Game
+Catch the Insect|🪰|Arcade|t|26-Insect-Catch-Game
+Shape Clicker|🔷|Arcade|t|29-Shape-Clicker-Game
+2048|🔢|Puzzle|g
+Hextris|⬡|Puzzle|h
+Astray Maze|🌀|Puzzle|as
+Tilting Maze|🎱|Puzzle|t|21-Tilting-Maze-Game
+Gem Match|💎|Puzzle|l|examples/puzzle/index.html
+Cube Puzzle 3D|🧩|Puzzle|l|*render3dPuzzleGame
+Sudoku|✏️|Puzzle|t|06-Sudoku-Game
+Minesweeper|💣|Puzzle|t|16-Minesweeper-Game
+Wordle|🟩|Puzzle|t|11-Wordle-Game
+Hangman|🔤|Puzzle|t|12-Hangman-Game
+Memory Cards|🃏|Puzzle|t|22-Memory-Card-Game
+Sliding Puzzle|🖼️|Puzzle|t|37-Sliding-Puzzle-Game
+Mastermind|🧠|Puzzle|t|38-Mastermind-Game
+Nonogram|🔳|Puzzle|t|49-Nonogram-Game
+Lights Out|💡|Puzzle|t|50-Lights-Out-Game
+Simon Says|🎵|Puzzle|t|36-Simon-Says-Game
+Number Guess|❓|Puzzle|t|23-Type-Number-Guessing-Game
+Quiz|🎓|Puzzle|t|33-Quiz-Game
+Speed Typer|⌨️|Puzzle|t|27-Typing-Game
+Chess|♟️|Board|t|03-Chess-Game
+Checkers|🔴|Board|t|41-Checkers-Game
+Connect Four|🟡|Board|t|25-Connect-Four-Game
+Reversi|⚫|Board|t|44-Reversi-Game
+Battleship|🚢|Board|t|48-Battleship-Game
+Tic-Tac-Toe|⭕|Board|t|15-Tic-Tac-Toe
+Rock Paper Scissors|✂️|Board|t|08-Rock-Paper-Scissors
+Solitaire|♠️|Board|t|05-Solitaire-Game
+Mahjong Solitaire|🀄|Board|t|45-Mahjong-Solitaire-Game
+Blackjack|♣️|Board|t|39-Blackjack-Game
+Poker|♥️|Board|t|47-Poker-Game
+Tower Defense|🏰|Strategy|td|build/td.html
+A Dark Room|🔥|Strategy|dr
+Elevator Saga|🛗|Strategy|es
+We Become What We Behold|📺|Story|nb
+The Evolution of Trust|🤝|Story|nt
+Adventures with Anxiety|🐺|Story|na`;
+// Popular commercial games: these open the official page in a new tab.
+const WEB = `Moto X3M|🏍️|moto-x3m
+Moto X3M Winter|❄️|moto-x3m-4
+Moto X3M Spooky Land|🎃|moto-x3m-spooky-land
+Funny Shooter 2|🤪|funny-shooter-2
+Drift Hunters|🏎️|drift-hunters
+Drift Boss|🚗|drift-boss
+PolyTrack|🏁|polytrack
+Escape Road|🚓|escape-road-asm
+Escape Road 3|🚨|escape-road-3
+Traffic Rider|🛵|traffic-rider-vvq
+Demolition Derby 3|💥|demolition-derby-3
+Smash Karts|🏎|smash-karts
+Shell Shockers|🥚|shellshockersio
+1v1.LOL|🔫|1v1-lol
+BuildNow GG|🧱|buildnow-gg
+Bullet Force|🎖️|bullet-force-multiplayer
+Kirka.io|🎯|kirka-io
+Kour.io|🪖|kour-io
+Veck.io|⚡|veck-io
+Voxiom.io|⛏️|voxiom-io
+SUPERHOT|🟥|super-hot
+Time Shooter 3|⏱️|time-shooter-3-swat
+Pixel Gun 3D|🔫|pixel-gun-3d
+Rooftop Snipers|🏙️|rooftop-snipers
+Getaway Shootout|🏃|getaway-shootout
+Zombs Royale|🧟|zombsroyaleio
+Survev|🪂|survev
+Narrow One|🏹|narrow-one
+Bloxd.io|🟩|bloxdhop-io
+Miniblox|🟫|miniblox
+Agar.io|🟢|agario
+Paper.io 2|🟪|paper-io-2
+Snake.io|🐍|snake-io
+Diep.io|🔵|diepio
+Hexanaut.io|⬡|hexanaut-io
+EvoWars.io|⚔️|evowarsio
+Skribbl.io|🖍️|skribblio
+LOL Beans|🫘|lolbeans-io
+OpenFront|🗺️|openfront-gsw
+Basketball Stars|🏀|basketball-stars-2019
+Basket Random|⛹️|basket-random
+BasketBros|🏀|basketbros
+Soccer Random|⚽|soccer-random
+8 Ball Pool|🎱|8-ball-pool-billiards-multiplayer
+Mini Golf Club|⛳|mini-golf-club
+Penalty Shooters 2|🥅|penalty-shooters-2
+4th and Goal|🏈|4th-and-goal-2019
+Gunblood|🤠|gunblood
+Bowman|🏹|bowman
+This Is the Only Level|🐘|this-is-the-only-level`;
+
+const G = OPEN.split("\n").map(l => {const [n,e,c,r,p] = l.split("|"); return {n,e,c,r:R[r],p:!p?"index.html":r=="t"?p+"/index.html":p}})
+ .concat(WEB.split("\n").map(l => {const [n,e,s] = l.split("|"); return {n,e,c:"Popular",url:"https://www.crazygames.com/game/"+s}}));
+const PAL = [["#ff8a5c","#e0356b"],["#5aa9ff","#2446d8"],["#6fe0a2","#0b8f6a"],["#ffd35c","#f2803a"],["#b28cff","#6a35d6"],["#64dfe8","#1273b8"],["#ff8fc0","#b32a92"],["#8e94a6","#3a3f52"]];
+const tint = n => {let h = 7; for (const c of n) h = (h*31 + c.charCodeAt(0)) >>> 0; const p = PAL[h % 8]; return `background:linear-gradient(160deg,${p[0]},${p[1]})`};
+const LOGO = '<svg viewBox="0 0 48 48" fill="none"><rect x="9" y="4" width="30" height="40" rx="10" fill="#fff"/><rect x="14" y="10" width="20" height="14" rx="4" fill="#000"/><circle cx="19" cy="33" r="3.4" fill="#000"/><path d="M28 33h7M31.500 29.500v7" stroke="#000" stroke-width="2.600" stroke-linecap="round"/></svg>';
+const PAD = '<svg viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M7.500 6h9a6 6 0 0 1 5.900 5l.6 4.200a3 3 0 0 1-5.300 2.300L16 15.500H8l-1.700 2a3 3 0 0 1-5.300-2.300L1.600 11a6 6 0 0 1 5.900-5ZM7 8.500V10H5.500v1.600H7v1.500h1.600v-1.500h1.500V10H8.600V8.500ZM15 12.800a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400Zm3-2.200a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400Z"/></svg>';
+const GLOBE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.700"><circle cx="12" cy="12" r="9.500"/><ellipse cx="12" cy="12" rx="4.300" ry="9.500"/><path d="M3 9h18M3 15h18"/></svg>';
+const INK = {g:"background:linear-gradient(160deg,#ff9a62,#e23a78)", p:"background:linear-gradient(160deg,#62b6ff,#2350e0)"};
+
+$$(".logo").forEach(e => e.innerHTML = LOGO);
+$(".gi").innerHTML = PAD; $(".gi").style = INK.g; $(".pi").innerHTML = GLOBE; $(".pi").style = INK.p;
+$("#count").textContent = G.length + " to play";
+
+// ---------- Startup ----------
+function chime(){try{const a = new AudioContext(), t = a.currentTime; [130.8,196,261.6,329.6,493.9].forEach((f,i) => {const o = a.createOscillator(), g = a.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.07,t+.05+i*.03); g.gain.exponentialRampToValueAtTime(.0001,t+2.4); o.connect(g).connect(a.destination); o.start(t); o.stop(t+2.5)})}catch(e){}}
+function boot(){
+  $("#power").hidden = true; const b = $("#boot"); b.hidden = false;
+  setTimeout(() => b.classList.add("run"), 60);
+  setTimeout(() => {$("#os").hidden = false; b.classList.add("off"); setTimeout(() => b.hidden = true, 500)}, 2700);
+}
+$("#power .go").onclick = () => {
+  chime();
+  const w = window.open("about:blank", "_blank");
+  if (!w) return boot();
+  w.document.open(); w.document.write("<!DOCTYPE html>" + SRC.replace("<html", '<html data-boot="1"')); w.document.close();
+  $("#power p").textContent = "Cabinet is open in its own tab";
+};
+$("#power .alt").onclick = () => {chime(); boot()};
+if (document.documentElement.dataset.boot) boot();
+function unlock(){$("#login").classList.add("off"); $("#os").classList.remove("locked")}
+$("#login").onclick = unlock;
+addEventListener("keydown", e => {if (!$("#os").hidden && !$("#login").classList.contains("off")) {e.preventDefault(); unlock()}});
+function tick(){const d = new Date(), t = d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  $("#login time").textContent = t.replace(/\s?[AP]M/i,""); $("#login .d").textContent = d.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"});
+  $("#clock").textContent = d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"}) + "  " + t}
+tick(); setInterval(tick, 5000);
+
+// ---------- Windows ----------
+let top_ = 5; const wins = {};
+function win(id, title, w, h){
+  if (wins[id]) {front(wins[id]); return null}
+  const el = document.createElement("section"), n = Object.keys(wins).length, W = innerWidth, H = innerHeight;
+  w = Math.min(w, W - 16); h = Math.min(h, H - 130); el.className = "win"; el.setAttribute("aria-label", title);
+  el.style.cssText = `width:${w}px;height:${h}px;left:${Math.max(8,(W-w)/2 + n*22)}px;top:${Math.max(38,(H-h)/2 - 28 + n*16)}px`;
+  el.innerHTML = '<div class="bar"><button class="lt" style="background:#ff5f57" aria-label="Close"></button><button class="lt" style="background:#febc2e" aria-label="Minimize"></button><button class="lt" style="background:#28c840" aria-label="Zoom"></button><span class="t"></span></div>';
+  $(".t", el).textContent = title; $("#os").insertBefore(el, $("#login")); wins[id] = el; el.id_ = id;
+  const [c, m, z] = $$(".lt", el), bar = $(".bar", el);
+  c.onclick = () => {el.remove(); delete wins[id]; dock()};
+  m.onclick = () => {el.hidden = true};
+  z.onclick = () => el.classList.toggle("max");
+  bar.ondblclick = e => {if (!e.target.closest("button")) z.onclick()};
+  el.addEventListener("pointerdown", () => front(el));
+  bar.onpointerdown = e => {
+    if (e.target.closest("button") || el.classList.contains("max")) return;
+    const dx = e.clientX - el.offsetLeft, dy = e.clientY - el.offsetTop; bar.setPointerCapture(e.pointerId);
+    bar.onpointermove = v => {el.style.left = Math.min(innerWidth-80, Math.max(80-el.offsetWidth, v.clientX-dx)) + "px"; el.style.top = Math.min(innerHeight-60, Math.max(30, v.clientY-dy)) + "px"};
+    bar.onpointerup = bar.onpointercancel = () => bar.onpointermove = null;
+  };
+  front(el); dock(); return el;
+}
+function front(el){el.hidden = false; if (++top_ > 14) {Object.values(wins).sort((a,b) => a.style.zIndex - b.style.zIndex).forEach(e => e.style.zIndex = 5); top_ = 6} el.style.zIndex = top_; const f = $("iframe", el); if (f) f.focus()}
+function tool(el, label, fn){const b = document.createElement("button"); b.className = "x"; b.textContent = label; b.onclick = fn; $(".bar", el).append(b)}
+
+// ---------- Games ----------
+const CDN = "https://cdn.jsdelivr.net/gh/";
+// Lets games running from the CDN read their own images and sounds.
+const SHIM = '<script>(function(){[HTMLImageElement,HTMLMediaElement].forEach(function(C){var d=Object.getOwnPropertyDescriptor(C.prototype,"src");Object.defineProperty(C.prototype,"src",{configurable:true,get:d.get,set:function(v){if(!/^(data|blob):/.test(v)&&!this.crossOrigin)this.crossOrigin="anonymous";d.set.call(this,v)}})});window.ga=window.gtag=function(){}})()<\/script>';
+async function load(f, g){
+  let url = CDN + g.r + "/" + g.p, h, base;
+  if (g.p[0] == "*") {
+    base = CDN + g.r + "/examples/shorts/"; url = base + "base.html";
+    h = await get(url) + `<script src="${g.p.slice(1)}.js"><\/script><script>engineInit(gameInit,gameUpdate,gameUpdatePost,gameRender,gameRenderPost,['tiles.png'])<\/script>`;
+  } else {base = url.replace(/[^/]*$/, ""); h = await get(url)}
+  h = h.replace(/<script[^>]*(googletagmanager|googlesyndication|google-analytics)[^>]*>\s*<\/script>/gi, "")
+    .replace(/(["'])(?:http:)?\/\/(ajax\.googleapis|cdnjs)/g, "$1https://$2")
+    .replace(/loadTexture\('\//g, "loadTexture('");
+  const head = `<base href="${base}">` + SHIM;
+  f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + head) : h.replace(/^(\s*<!doctype[^>]*>)?/i, m => m + head);
+}
+async function get(u){const r = await fetch(u); if (!r.ok) throw Error(r.status); return r.text()}
+function play(g){
+  if (g.url) return window.open(g.url, "_blank", "noopener");
+  const el = win(g.n, g.n, 1040, 740); if (!el) return;
+  let f; const go = () => {
+    if (f) f.remove(); f = document.createElement("iframe"); f.title = g.n; f.allow = "fullscreen; autoplay; gamepad"; el.append(f);
+    f.onload = () => {try{f.contentWindow.focus()}catch(e){}};
+    load(f, g).catch(() => f.srcdoc = '<body style="font:16px sans-serif;display:grid;place-content:center;height:90vh;text-align:center"><p>This game could not be downloaded.<br>Check your connection, then press Restart.</p>');
+  };
+  tool(el, "Restart", go); tool(el, "Full Screen", () => f.requestFullscreen && f.requestFullscreen());
+  tool(el, "Source", () => window.open("https://github.com/" + g.r.split("@")[0], "_blank", "noopener")); go();
+  store.set("recent", JSON.stringify([g.n, ...recent().filter(n => n != g.n)].slice(0, 5)));
+}
+function recent(){try{return JSON.parse(store.get("recent")) || []}catch(e){return []}}
+const icon = g => `<span class="ic" style="${tint(g.n)}">${g.e}</span>`;
+function games(){
+  const el = win("games", "Games", 980, 680); if (!el) return setTimeout(() => $("input", wins.games).focus());
+  const box = document.createElement("div"); box.className = "lib";
+  box.innerHTML = '<nav class="side"></nav><div class="main"><input type="search" placeholder="Search games" aria-label="Search games"><h2></h2><p></p><div class="grid"></div></div>'; el.append(box);
+  const cats = ["All", "Popular", ...new Set(G.map(g => g.c).filter(c => c != "Popular"))]; let cat = "All"; const q = $("input", box);
+  cats.forEach(c => {const b = document.createElement("button"); b.innerHTML = `${c}<span>${c=="All"?G.length:G.filter(g => g.c==c).length}</span>`; b.onclick = () => {cat = c; q.value = ""; draw()}; b.c = c; $(".side", box).append(b)});
+  function draw(){
+    const s = q.value.trim().toLowerCase(), L = G.filter(g => s ? g.n.toLowerCase().includes(s) : cat == "All" || g.c == cat);
+    $$(".side button", box).forEach(b => b.classList.toggle("on", !s && b.c == cat));
+    $("h2", box).textContent = s ? "Results" : cat == "All" ? "All Games" : cat;
+    $(".main p", box).textContent = !L.length ? "No games match. Try a shorter word." : cat == "Popular" || L.some(g => g.url) ? "Games marked ↗ open their official page in a new tab." : "Plays right here.";
+    $(".grid", box).replaceChildren(...L.map(g => {const b = document.createElement("button"); b.className = "app" + (g.url ? " web" : ""); b.innerHTML = icon(g) + "<span></span>"; b.lastChild.textContent = g.n; b.onclick = () => play(g); return b}));
+  }
+  q.oninput = draw; q.onkeydown = e => {if (e.key == "Enter" && q.value) {const b = $(".app", box); if (b) b.click()}}; draw(); q.focus();
+}
+
+// ---------- InvisiProxy ----------
+function proxy(){
+  const url = PROXY_URL || store.get("proxy"); if (url) return openProxy(url); setup();
+}
+function openProxy(url){
+  const el = win("proxy", "InvisiProxy", 1100, 760); if (!el) return;
+  const f = document.createElement("iframe"); f.title = "InvisiProxy"; f.allow = "fullscreen; autoplay"; f.src = url; el.append(f);
+  tool(el, "Open in Tab", () => window.open(url, "_blank", "noopener"));
+  if (!PROXY_URL) tool(el, "Change Address", () => {$(".lt", el).click(); setup()});
+}
+function setup(){
+  const el = win("proxyset", "InvisiProxy", 560, 420); if (!el) return;
+  const d = document.createElement("form"); d.className = "px";
+  d.innerHTML = '<h2>Connect InvisiProxy</h2><p>InvisiProxy runs on a server, so it needs its own address. Deploy a copy from its GitHub page, then paste the address here. You only do this once.</p><input type="url" placeholder="https://your-proxy.example.com" aria-label="InvisiProxy address" required><div><button class="pill">Connect</button><button type="button" class="pill g">Open GitHub Page</button></div>';
+  $("input", d).value = store.get("proxy") || "";
+  d.onsubmit = e => {e.preventDefault(); const u = $("input", d).value.trim(); if (!/^https?:\/\//i.test(u)) return; store.set("proxy", u); $(".lt", el).click(); openProxy(u)};
+  $(".g", d).onclick = () => window.open(PROXY_REPO, "_blank", "noopener"); el.append(d);
+}
+
+// ---------- Menu and dock ----------
+const act = {games, proxy, home(){Object.values(wins).forEach(w => w.hidden = true)}, full(){document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()}};
+$("#os").addEventListener("click", e => {const b = e.target.closest("[data-a]"); if (b) act[b.dataset.a]()});
+function dock(){
+  const d = $("#dock"); d.innerHTML = "";
+  const add = (label, html, fn, on) => {const b = document.createElement("button"); b.setAttribute("aria-label", label); b.innerHTML = html; b.onclick = fn; if (on) b.className = "on"; d.append(b)};
+  add("Games", `<span class="ic" style="${INK.g}">${PAD}</span>`, games, wins.games); add("InvisiProxy", `<span class="ic" style="${INK.p}">${GLOBE}</span>`, proxy, wins.proxy || wins.proxyset);
+  d.append(document.createElement("hr"));
+  const r = recent(), names = [...new Set([...Object.keys(wins), ...r, "HexGL", "Turbo Track 3D", "2048", "Dino Run"])].filter(n => G.some(g => g.n == n)).slice(0, innerWidth < 640 ? 3 : 7);
+  names.forEach(n => {const g = G.find(g => g.n == n && !g.url); if (g) add(n, icon(g), () => play(g), wins[n])});
+}
+$("#dock").onpointermove = e => {if (e.pointerType == "mouse") $$("#dock button").forEach(b => {const r = b.getBoundingClientRect(), k = Math.max(0, 1 - Math.abs(e.clientX - r.left - r.width/2)/120); b.style.transform = `scale(${1 + .32*k})`})};
+$("#dock").onpointerleave = () => $$("#dock button").forEach(b => b.style.transform = "");
+dock();
+const font = document.createElement("link"); font.rel = "stylesheet"; font.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"; document.head.append(font);
+</script>
+</body>
+</html>
